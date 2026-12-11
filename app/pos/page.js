@@ -28,6 +28,7 @@ function Invoice({ bill, shop }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt={`${shop.name} logo`} />
       </div>
+      <div className="inv-rtm">R.T.M. No: {shop.rtm || "232659-60"}</div>
 
       <div className="inv-meta">
         <div>
@@ -146,7 +147,7 @@ function Invoice({ bill, shop }) {
 export default function PosPage() {
   const [products, setProducts] = useState([]);
   const [bills, setBills] = useState([]);
-  const [shop, setShop] = useState({ name: "Al Madina", phone: "", address: "", ntn: "" });
+  const [shop, setShop] = useState({ name: "Al Madina", phone: "", address: "", ntn: "", rtm: "232659-60" });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState([]); // { product_id, qty }
@@ -739,6 +740,10 @@ export default function PosPage() {
             <label className="field">
               <span>NTN / STRN <small>(optional)</small></span>
               <input value={shopForm.ntn || ""} onChange={(e) => setShopForm({ ...shopForm, ntn: e.target.value })} placeholder="—" />
+            </label>
+            <label className="field">
+              <span>R.T.M. No. <small>(shown under the logo on the invoice)</small></span>
+              <input value={shopForm.rtm || ""} onChange={(e) => setShopForm({ ...shopForm, rtm: e.target.value })} placeholder="232659-60" />
             </label>
             <div className="modal-actions">
               <button type="button" className="btn secondary" onClick={() => setShopModal(false)}>Cancel</button>

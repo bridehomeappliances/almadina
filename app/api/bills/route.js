@@ -39,8 +39,8 @@ async function loadShop(supabase) {
     .eq('id', 1)
     .maybeSingle();
   return shop
-    ? { name: shop.name, phone: shop.phone, address: shop.address, ntn: shop.ntn }
-    : { name: 'Al Madina', phone: '', address: '', ntn: '' };
+    ? { name: shop.name, phone: shop.phone, address: shop.address, ntn: shop.ntn, rtm: shop.rtm || '232659-60' }
+    : { name: 'Al Madina', phone: '', address: '', ntn: '', rtm: '232659-60' };
 }
 
 async function loadBillWithItems(supabase, billId) {

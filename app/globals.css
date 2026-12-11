@@ -1,4 +1,9 @@
 :root {
+  /* Al-Madina logo theme: red + yellow + black (flat colours) */
+  --brand-red: #d8101b;
+  --brand-red-dark: #ae0c15;
+  --brand-yellow: #ffd400;
+  --brand-black: #161616;
   --green: #166534;
   --green-dark: #14532d;
   --ink: #1f2937;
@@ -21,11 +26,12 @@ body {
   line-height: 1.45;
 }
 
-a { color: var(--green); text-decoration: none; }
+a { color: var(--brand-red-dark); text-decoration: none; }
 
 /* ---------- header ---------- */
 .topbar {
-  background: var(--green-dark);
+  background: var(--brand-black);
+  border-bottom: 3px solid var(--brand-yellow);
   color: #fff;
   position: sticky;
   top: 0;
@@ -40,8 +46,8 @@ a { color: var(--green); text-decoration: none; }
   gap: 20px;
 }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; color: #fff; white-space: nowrap; }
-.brand-logo { height: 38px; width: auto; background: #fff; border-radius: 8px; padding: 3px 6px; }
-.brand small { display: block; font-size: 11px; font-weight: 400; color: #bbf7d0; }
+.brand-logo { height: 42px; width: auto; background: #fff; border-radius: 8px; padding: 3px 8px; }
+.brand small { display: block; font-size: 11px; font-weight: 600; color: var(--brand-yellow); }
 @media (max-width: 560px) {
   .brand { font-size: 15px; }
   .brand-logo { height: 30px; }
@@ -52,7 +58,7 @@ a { color: var(--green); text-decoration: none; }
 }
 .nav { display: flex; gap: 6px; margin-left: auto; }
 .nav a {
-  color: #dcfce7;
+  color: #f3f4f6;
   padding: 9px 18px;
   border-radius: 6px;
   font-weight: 600;
@@ -60,12 +66,13 @@ a { color: var(--green); text-decoration: none; }
   display: inline-flex;
   align-items: center;
 }
-.nav a.active { background: #fff; color: var(--green-dark); }
-.nav a:hover { background: rgba(255,255,255,.15); color: #fff; }
-.nav a.active:hover { background: #fff; color: var(--green-dark); }
+.nav a.active { background: var(--brand-yellow); color: var(--brand-black); }
+.nav a:hover { background: rgba(255,255,255,.14); color: #fff; }
+.nav a.active:hover { background: var(--brand-yellow); color: var(--brand-black); }
 
 .page { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
-.page h1 { font-size: 24px; margin: 4px 0 4px; }
+.page h1 { font-size: 24px; margin: 4px 0 4px; color: var(--brand-black); }
+.page h1::after { content: ""; display: block; width: 52px; height: 4px; background: var(--brand-red); border-radius: 2px; margin-top: 6px; }
 .sub { color: var(--muted); margin: 0 0 18px; }
 
 /* ---------- cards, tables ---------- */
@@ -93,9 +100,9 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: v
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 44px; padding: 10px 18px; border-radius: 6px;
   border: 1px solid transparent; font-size: 15px; font-weight: 600;
-  cursor: pointer; background: var(--green); color: #fff;
+  cursor: pointer; background: var(--brand-red); color: #fff;
 }
-.btn:hover { background: var(--green-dark); }
+.btn:hover { background: var(--brand-red-dark); }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .btn.secondary { background: #fff; color: var(--ink); border-color: var(--line); }
 .btn.secondary:hover { background: #f9fafb; }
@@ -111,7 +118,7 @@ input, select {
   width: 100%; min-height: 44px; padding: 9px 12px; font-size: 15px;
   border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: var(--ink);
 }
-input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 0; border-color: var(--green); }
+input:focus, select:focus { outline: 2px solid var(--brand-red); outline-offset: 0; border-color: var(--brand-red); }
 .error {
   background: #fef2f2; border: 1px solid #fecaca; color: var(--red);
   padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 14px;
@@ -146,10 +153,10 @@ input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 0; 
   padding: 12px; text-align: left; cursor: pointer; min-height: 92px;
   display: flex; flex-direction: column; gap: 2px; font: inherit; color: inherit;
 }
-.product-tile:hover { border-color: var(--green); }
+.product-tile:hover { border-color: var(--brand-red); }
 .product-tile:disabled { opacity: .5; cursor: not-allowed; }
 .product-tile .pname { font-weight: 600; }
-.product-tile .pprice { color: var(--green-dark); font-weight: 700; margin-top: auto; }
+.product-tile .pprice { color: var(--brand-red-dark); font-weight: 700; margin-top: auto; }
 .product-tile .pstock { font-size: 12px; color: var(--muted); }
 .cart-line { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .cart-line .grow { flex: 1; min-width: 0; }
@@ -161,28 +168,29 @@ input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 0; 
 .qty-ctrl input { width: 52px; min-height: 36px; text-align: center; padding: 4px; }
 .totals { margin-top: 12px; }
 .totals .trow { display: flex; justify-content: space-between; padding: 5px 0; }
-.totals .grand { font-size: 20px; font-weight: 800; border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 10px; }
+.totals .grand { font-size: 20px; font-weight: 800; border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 10px; color: var(--brand-red-dark); }
 .change-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-weight: 700; color: var(--green-dark); }
 .due-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-weight: 700; color: var(--red); }
 .bill-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 
 /* ---------- login ---------- */
 .login-wrap { display: flex; justify-content: center; padding: 40px 0 20px; }
-.login-card { width: 100%; max-width: 380px; padding: 26px; text-align: center; }
-.login-logo { max-width: 220px; width: 80%; height: auto; margin-bottom: 8px; }
+.login-card { width: 100%; max-width: 380px; padding: 26px; text-align: center; border-top: 5px solid var(--brand-red); }
+.login-logo { max-width: 260px; width: 88%; height: auto; margin-bottom: 8px; }
 .login-card h1 { font-size: 22px; margin: 4px 0 2px; }
+.login-card h1::after { margin-left: auto; margin-right: auto; }
 .login-card .field { text-align: left; }
 .auth-box { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; }
-.auth-email { color: #d9f2e2; font-size: 13px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.demo-chip { margin-left: 10px; font-size: 12px; color: #ffe9a8; border: 1px solid #ffe9a8; border-radius: 999px; padding: 2px 9px; }
+.auth-email { color: #e5e7eb; font-size: 13px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-chip { margin-left: 10px; font-size: 12px; color: var(--brand-yellow); border: 1px solid var(--brand-yellow); border-radius: 999px; padding: 2px 9px; }
 @media (max-width: 560px) { .auth-email { display: none; } }
 
 /* ---------- invoice / print (sample design) ---------- */
 .invoice {
-  --inv-navy: #0b2e6f;
-  --inv-navy-dark: #082354;
-  --inv-band: #dbe7fd;
-  --inv-line: #b9c8e8;
+  --inv-navy: #d8101b;
+  --inv-navy-dark: #ae0c15;
+  --inv-band: #fff6cc;
+  --inv-line: #e3cf7e;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -193,7 +201,8 @@ input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 0; 
   overflow: hidden;
 }
 .invoice .inv-logo { text-align: center; }
-.invoice .inv-logo img { max-width: 340px; width: 70%; height: auto; }
+.invoice .inv-logo img { max-width: 320px; width: 66%; height: auto; }
+.invoice .inv-rtm { text-align: center; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--brand-black); margin-top: 4px; }
 .invoice .inv-meta {
   display: grid; grid-template-columns: 1fr 1.6fr 1fr;
   background: var(--inv-band); border: 1px solid var(--inv-line);
@@ -238,17 +247,17 @@ input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 0; 
 }
 .invoice table.inv-items td.tval { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .invoice table.inv-items td.glabel {
-  background: var(--inv-navy); color: #fff; font-weight: 800; text-align: left; padding-left: 14px;
+  background: var(--brand-black); color: var(--brand-yellow); font-weight: 800; text-align: left; padding-left: 14px;
 }
 .invoice table.inv-items td.gval {
-  background: var(--inv-navy); color: #fff; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums;
+  background: var(--brand-black); color: var(--brand-yellow); font-weight: 800; text-align: right; font-variant-numeric: tabular-nums;
 }
 .invoice .inv-words { margin: 18px 0 6px; font-size: 15px; }
 .invoice .inv-words strong { color: var(--inv-navy-dark); }
 .invoice .inv-pay { font-size: 14px; color: #374151; margin: 2px 0 0; }
 .invoice .inv-foot {
   margin: 26px -30px 0; height: 34px;
-  background: linear-gradient(90deg, #0b2e6f 0%, #123a8f 55%, #5b21b6 100%);
+  background: var(--brand-red);
   position: relative;
 }
 .invoice .inv-foot::before,
@@ -257,7 +266,23 @@ input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 0; 
   background: #fff; transform: skewX(-32deg);
 }
 .invoice .inv-foot::before { left: 62%; }
-.invoice .inv-foot::after { left: calc(62% + 34px); width: 10px; background: #3b82f6; }
+.invoice .inv-foot::after { left: calc(62% + 34px); width: 10px; background: var(--brand-yellow); }
+
+@media (max-width: 560px) {
+  .invoice { padding: 18px 12px 0; }
+  .invoice .inv-meta > div { padding: 8px 8px; }
+  .invoice .inv-meta .k { font-size: 12px; }
+  .invoice .inv-meta .v { font-size: 12.5px; word-break: break-word; }
+  .invoice .inv-tab { font-size: 13px; padding: 6px 26px 6px 10px; }
+  .invoice .inv-parties .ph { font-size: 14px; padding: 7px 10px; }
+  .invoice .inv-parties .pb { font-size: 12.5px; padding: 8px 10px 10px; }
+  .invoice .inv-parties .pb .pname { font-size: 14px; }
+  .invoice table.inv-items th { font-size: 11px; padding: 6px 3px; width: auto !important; }
+  .invoice table.inv-items td { font-size: 11.5px; padding: 5px 3px; height: 28px; }
+  .invoice table.inv-items td.tlabel, .invoice table.inv-items td.glabel { padding-left: 8px; }
+  .invoice .inv-words { font-size: 13px; }
+  .invoice .inv-foot { margin: 18px -12px 0; height: 26px; }
+}
 
 @media print {
   .topbar, .no-print { display: none !important; }

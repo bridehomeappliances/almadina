@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { readDb, writeDb } from '@/lib/store';
 import { isSupabaseMode, requireMember } from '@/lib/supabase';
 
-// Shop name/phone/address/NTN shown on the invoice.
+// Shop name/phone/address/NTN/RTM shown on the invoice.
 export async function PUT(request) {
   const body = await request.json().catch(() => ({}));
   const shop = {
@@ -10,6 +10,7 @@ export async function PUT(request) {
     phone: String(body.phone || '').trim(),
     address: String(body.address || '').trim(),
     ntn: String(body.ntn || '').trim(),
+    rtm: String(body.rtm || '').trim() || '232659-60',
   };
   if (isSupabaseMode()) {
     const { supabase, error: authError } = await requireMember();
@@ -21,7 +22,7 @@ export async function PUT(request) {
       .single();
     if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
     return NextResponse.json({
-      shop: { name: data.name, phone: data.phone, address: data.address, ntn: data.ntn },
+      shop: { name: data.name, phone: data.phone, address: data.address, ntn: data.ntn, rtm: data.rtm || '232659-60' },
     });
   }
   const db = readDb();
