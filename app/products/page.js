@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Modal from "@/components/Modal";
 
 function money(n) {
@@ -18,6 +18,7 @@ export default function ProductsPage() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const addKeyRef = useRef(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/products");
@@ -33,6 +34,12 @@ export default function ProductsPage() {
   function openAdd() {
     setForm(EMPTY);
     setError("");
+    // One key per add: a repeated save returns the same product
+    // instead of creating a duplicate.
+    addKeyRef.current =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `product-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     setModal({ mode: "add" });
   }
 
@@ -57,7 +64,11 @@ export default function ProductsPage() {
       const res = await fetch("/api/products", {
         method: modal.mode === "add" ? "POST" : "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, id: modal.product?.id }),
+        body: JSON.stringify({
+          ...form,
+          id: modal.product?.id,
+          client_key: modal.mode === "add" ? addKeyRef.current : undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not save product");

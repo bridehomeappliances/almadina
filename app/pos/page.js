@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Modal from "@/components/Modal";
 import { amountInWords } from "@/lib/words";
@@ -162,6 +162,11 @@ export default function PosPage() {
   const [shopModal, setShopModal] = useState(false);
   const [shopForm, setShopForm] = useState(shop);
   const [confirmDeleteBill, setConfirmDeleteBill] = useState(null);
+  const [editBill, setEditBill] = useState(null); // bill being edited
+  const [editForm, setEditForm] = useState(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState("");
+  const saveKeyRef = useRef(null);
 
   const load = useCallback(async () => {
     const [pRes, bRes] = await Promise.all([fetch("/api/products"), fetch("/api/bills")]);
@@ -232,6 +237,15 @@ export default function PosPage() {
     setError("");
     if (lines.length === 0) return setError("Add at least one product to the bill");
     setSaving(true);
+    // One key per save attempt: if the request is retried or the button
+    // is somehow hit twice, the server returns the same bill instead
+    // of creating a duplicate.
+    if (!saveKeyRef.current) {
+      saveKeyRef.current =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `bill-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
     try {
       const res = await fetch("/api/bills", {
         method: "POST",
@@ -243,11 +257,13 @@ export default function PosPage() {
           procurement_ref: procurementRef,
           discount: discountNum,
           received: receivedNum,
+          client_key: saveKeyRef.current,
           items: lines.map((l) => ({ product_id: l.product.id, qty: l.qty })),
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not save the bill");
+      saveKeyRef.current = null;
       setInvoice({ bill: data.bill, shop: data.shop });
       setCart([]);
       setCustomer("");
@@ -269,6 +285,114 @@ export default function PosPage() {
     if (res.ok) {
       setConfirmDeleteBill(null);
       await load();
+    }
+  }
+
+  function openEditBill(bill) {
+    setEditError("");
+    setEditBill(bill);
+    setEditForm({
+      customer: bill.customer || "",
+      buyer_ntn: bill.buyer_ntn || "",
+      buyer_address: bill.buyer_address || "",
+      procurement_ref: bill.procurement_ref || "",
+      discount: bill.discount ? String(bill.discount) : "",
+      received: bill.received ? String(bill.received) : "",
+      items: bill.items.map((l) => ({ product_id: l.product_id, qty: l.qty })),
+      addProductId: "",
+    });
+  }
+
+  // Stock available to the edited bill: current stock plus the quantity
+  // this bill already holds, so editing never fights its own lines.
+  function editMaxQty(productId) {
+    const p = byId.get(productId);
+    if (!p || p.stock === null) return null;
+    const held = (editBill?.items || [])
+      .filter((l) => l.product_id === productId)
+      .reduce((s, l) => s + l.qty, 0);
+    return p.stock + held;
+  }
+
+  function setEditQty(productId, qty) {
+    let q = Math.floor(Number(qty));
+    if (!Number.isFinite(q) || q < 0) q = 0;
+    const max = editMaxQty(productId);
+    if (max !== null && q > max) {
+      const p = byId.get(productId);
+      setEditError(`Only ${max} × ${p?.name || "item"} in stock`);
+      q = max;
+    }
+    setEditForm((prev) =>
+      q === 0
+        ? { ...prev, items: prev.items.filter((i) => i.product_id !== productId) }
+        : {
+            ...prev,
+            items: prev.items.map((i) =>
+              i.product_id === productId ? { ...i, qty: q } : i
+            ),
+          }
+    );
+  }
+
+  function addEditItem() {
+    const id = Number(editForm.addProductId);
+    if (!id) return;
+    setEditError("");
+    setEditForm((prev) => {
+      const existing = prev.items.find((i) => i.product_id === id);
+      const items = existing
+        ? prev.items.map((i) => (i.product_id === id ? { ...i, qty: i.qty + 1 } : i))
+        : [...prev.items, { product_id: id, qty: 1 }];
+      return { ...prev, items, addProductId: "" };
+    });
+  }
+
+  const editLines = (editForm?.items || [])
+    .map((i) => {
+      const p = byId.get(i.product_id);
+      if (!p) return null;
+      return { product: p, qty: i.qty, amount: Math.round(p.price * i.qty * 100) / 100 };
+    })
+    .filter(Boolean);
+  const editSubtotal = Math.round(editLines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+  const editDiscountNum = Math.min(Math.max(Number(editForm?.discount) || 0, 0), editSubtotal);
+  const editTaxable = Math.round((editSubtotal - editDiscountNum) * 100) / 100;
+  const editGstFactor = editSubtotal > 0 ? editTaxable / editSubtotal : 0;
+  const editGstNum = editLines.reduce((s, l) => s + Math.round(l.amount * editGstFactor * 0.18), 0);
+  const editTotal = Math.round((editTaxable + editGstNum) * 100) / 100;
+  const editReceivedNum = Math.max(Number(editForm?.received) || 0, 0);
+  const editChange = Math.round((editReceivedNum - editTotal) * 100) / 100;
+
+  async function saveEditBill() {
+    setEditError("");
+    if (editLines.length === 0) return setEditError("A bill needs at least one product");
+    setEditSaving(true);
+    try {
+      const res = await fetch("/api/bills", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editBill.id,
+          customer: editForm.customer,
+          buyer_ntn: editForm.buyer_ntn,
+          buyer_address: editForm.buyer_address,
+          procurement_ref: editForm.procurement_ref,
+          discount: editDiscountNum,
+          received: editReceivedNum,
+          items: editLines.map((l) => ({ product_id: l.product.id, qty: l.qty })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not update the bill");
+      setEditBill(null);
+      setEditForm(null);
+      setInvoice({ bill: data.bill, shop: data.shop });
+      await load();
+    } catch (err) {
+      setEditError(err.message);
+    } finally {
+      setEditSaving(false);
     }
   }
 
@@ -480,11 +604,122 @@ export default function PosPage() {
               <strong style={{ marginLeft: "auto" }}>{money(b.total)}</strong>
               {b.due > 0 && <span className="badge out">Due {money(b.due)}</span>}
               <button className="btn secondary small" onClick={() => setInvoice({ bill: b, shop })}>View / Print</button>
+              <button className="btn secondary small" onClick={() => openEditBill(b)}>Edit</button>
               <button className="btn danger small" onClick={() => setConfirmDeleteBill(b)}>Delete</button>
             </div>
           ))
         )}
       </section>
+
+      {editBill && editForm && (
+        <Modal title={`Edit bill ${editBill.number}`} onClose={() => setEditBill(null)}>
+          {editError && <div className="error" role="alert">{editError}</div>}
+          {editLines.length === 0 ? (
+            <p className="empty" style={{ padding: "12px 8px" }}>No items left — add a product below.</p>
+          ) : (
+            editLines.map((l) => (
+              <div className="cart-line" key={l.product.id}>
+                <div className="grow">
+                  <strong>{l.product.name}</strong>
+                  <div style={{ fontSize: 13, color: "var(--muted)" }}>{money(l.product.price)} each</div>
+                </div>
+                <span className="qty-ctrl">
+                  <button aria-label={`Less ${l.product.name}`} onClick={() => setEditQty(l.product.id, l.qty - 1)}>−</button>
+                  <input
+                    type="number"
+                    min="0"
+                    value={l.qty}
+                    onChange={(e) => setEditQty(l.product.id, e.target.value)}
+                    aria-label={`Quantity of ${l.product.name}`}
+                  />
+                  <button aria-label={`More ${l.product.name}`} onClick={() => setEditQty(l.product.id, l.qty + 1)}>+</button>
+                </span>
+                <strong style={{ minWidth: 86, textAlign: "right" }}>{money(l.amount)}</strong>
+              </div>
+            ))
+          )}
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <select
+              value={editForm.addProductId}
+              onChange={(e) => setEditForm({ ...editForm, addProductId: e.target.value })}
+              aria-label="Add a product to this bill"
+              style={{ flex: 1, minHeight: 40 }}
+            >
+              <option value="">Add a product…</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} — {money(p.price)}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="btn secondary" onClick={addEditItem} disabled={!editForm.addProductId}>
+              Add
+            </button>
+          </div>
+          <div className="totals">
+            <div className="trow"><span>Subtotal</span><span>{money(editSubtotal)}</span></div>
+            <div className="trow" style={{ alignItems: "center" }}>
+              <label htmlFor="edit-discount">Discount (Rs.)</label>
+              <input
+                id="edit-discount"
+                type="number"
+                min="0"
+                step="any"
+                inputMode="decimal"
+                value={editForm.discount}
+                onChange={(e) => setEditForm({ ...editForm, discount: e.target.value })}
+                placeholder="0"
+                style={{ width: 120, minHeight: 40 }}
+              />
+            </div>
+            <div className="trow"><span>GST (18%)</span><span>{money(editGstNum)}</span></div>
+            <div className="trow grand"><span>Grand Total</span><span>{money(editTotal)}</span></div>
+            <div className="trow" style={{ alignItems: "center" }}>
+              <label htmlFor="edit-received">Received (Rs.)</label>
+              <input
+                id="edit-received"
+                type="number"
+                min="0"
+                step="any"
+                inputMode="decimal"
+                value={editForm.received}
+                onChange={(e) => setEditForm({ ...editForm, received: e.target.value })}
+                placeholder="0"
+                style={{ width: 120, minHeight: 40 }}
+              />
+            </div>
+            {editReceivedNum > 0 && editChange >= 0 && <div className="change-box">Change to return: {money(editChange)}</div>}
+            {editReceivedNum > 0 && editChange < 0 && <div className="due-box">Balance due: {money(Math.abs(editChange))}</div>}
+          </div>
+          <label className="field" style={{ marginTop: 12 }}>
+            <span>Customer name <small>(optional)</small></span>
+            <input value={editForm.customer} onChange={(e) => setEditForm({ ...editForm, customer: e.target.value })} placeholder="Walk-in customer" />
+          </label>
+          <div className="grid-2">
+            <label className="field">
+              <span>Buyer NTN / STRN <small>(optional)</small></span>
+              <input value={editForm.buyer_ntn} onChange={(e) => setEditForm({ ...editForm, buyer_ntn: e.target.value })} placeholder="—" />
+            </label>
+            <label className="field">
+              <span>Procurement Ref. <small>(optional)</small></span>
+              <input value={editForm.procurement_ref} onChange={(e) => setEditForm({ ...editForm, procurement_ref: e.target.value })} placeholder="—" />
+            </label>
+          </div>
+          <label className="field">
+            <span>Buyer address <small>(optional)</small></span>
+            <input value={editForm.buyer_address} onChange={(e) => setEditForm({ ...editForm, buyer_address: e.target.value })} placeholder="—" />
+          </label>
+          <p style={{ fontSize: 13, color: "var(--muted)", margin: "4px 0 0" }}>
+            Saving updates the stock and totals for this same bill number.
+          </p>
+          <div className="modal-actions">
+            <button type="button" className="btn secondary" onClick={() => setEditBill(null)}>Cancel</button>
+            <button type="button" className="btn" onClick={saveEditBill} disabled={editSaving || editLines.length === 0}>
+              {editSaving ? "Saving…" : "Save Changes"}
+            </button>
+          </div>
+        </Modal>
+      )}
 
       {shopModal && (
         <Modal title="Shop details for invoice" onClose={() => setShopModal(false)}>

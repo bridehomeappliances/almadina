@@ -5,7 +5,12 @@ A simple billing system for Al Madina with only two modules:
 1. **Products** — add / edit / delete products (name, price, optional code & stock).
 2. **POS Billing** — tap products to build a bill, add discount, take payment,
    save the bill and print the invoice (A4, with 18% GST per line).
-   Recent bills can be reprinted or deleted (deleting restores stock).
+   Recent bills can be reprinted, edited (quantities, items, discount,
+   payment — stock and totals re-post automatically, same bill number),
+   or deleted (deleting restores stock).
+
+Every Save button locks while saving, and the server ignores a repeated
+save of the same bill/product, so double taps never create duplicates.
 
 ## Run it (demo mode — no setup)
 

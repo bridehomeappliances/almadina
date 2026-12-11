@@ -51,29 +51,59 @@ export async function GET() {
     });
   }
   const db = readDb();
-  return NextResponse.json({ products: db.products, shop: db.shop });
+  return NextResponse.json({
+    products: db.products.map(({ client_key, ...p }) => p),
+    shop: db.shop,
+  });
 }
 
 export async function POST(request) {
   const body = await request.json().catch(() => ({}));
   const { product, error } = cleanProduct(body);
   if (error) return NextResponse.json({ error }, { status: 400 });
+  // Duplicate guard: a repeated save with the same client_key returns
+  // the product that was already created instead of making a copy.
+  const clientKey = String(body.client_key || '').trim().slice(0, 128) || null;
   if (isSupabaseMode()) {
     const { supabase, error: authError } = await requireMember();
     if (authError) return NextResponse.json(authError.body, { status: authError.status });
-    const { data, error: dbError } = await supabase
+    const row = { name: product.name, code: product.code || null, price: product.price, stock: product.stock };
+    let { data, error: dbError } = await supabase
       .from('products')
-      .insert({ name: product.name, code: product.code || null, price: product.price, stock: product.stock })
+      .insert(clientKey ? { ...row, client_key: clientKey } : row)
       .select()
       .single();
-    if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+    if (dbError && clientKey && /client_key|column/i.test(dbError.message || '')) {
+      // Older database without the duplicate-guard column yet.
+      ({ data, error: dbError } = await supabase.from('products').insert(row).select().single());
+    }
+    if (dbError) {
+      if (clientKey && (dbError.code === '23505' || /duplicate key/i.test(dbError.message || ''))) {
+        const { data: existing } = await supabase
+          .from('products')
+          .select('*')
+          .eq('client_key', clientKey)
+          .maybeSingle();
+        if (existing) return NextResponse.json({ product: mapProduct(existing), deduped: true });
+      }
+      return NextResponse.json({ error: dbError.message }, { status: 500 });
+    }
     return NextResponse.json({ product: mapProduct(data) }, { status: 201 });
   }
   const db = readDb();
+  if (clientKey) {
+    const existing = db.products.find((p) => p.client_key === clientKey);
+    if (existing) {
+      const { client_key, ...pub } = existing;
+      return NextResponse.json({ product: pub, deduped: true });
+    }
+    product.client_key = clientKey;
+  }
   product.id = db.nextProductId++;
   db.products.push(product);
   writeDb(db);
-  return NextResponse.json({ product }, { status: 201 });
+  const { client_key, ...pub } = product;
+  return NextResponse.json({ product: pub }, { status: 201 });
 }
 
 export async function PUT(request) {
@@ -104,7 +134,8 @@ export async function PUT(request) {
   if (idx === -1) return NextResponse.json({ error: 'Product not found' }, { status: 404 });
   db.products[idx] = { ...db.products[idx], ...product, id: db.products[idx].id };
   writeDb(db);
-  return NextResponse.json({ product: db.products[idx] });
+  const { client_key, ...pub } = db.products[idx];
+  return NextResponse.json({ product: pub });
 }
 
 export async function DELETE(request) {
