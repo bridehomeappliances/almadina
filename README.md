@@ -55,3 +55,11 @@ logo, replace these files (same names, no code change needed):
 - GST is 18% per line, whole rupees, on the discounted amount.
 - Prices on a bill always come from the product records (server-side);
   over-stock sales are refused.
+
+## Live site
+
+Production: https://almadina-chi.vercel.app
+
+Note: `NEXT_PUBLIC_*` env vars are baked in at build time. After adding or
+changing them in Vercel (Settings → Environment Variables, Production),
+redeploy — otherwise the site keeps showing the `/setup` lock page.
