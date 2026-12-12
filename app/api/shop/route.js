@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { readDb, writeDb } from '@/lib/store';
-import { isSupabaseMode, requireMember } from '@/lib/supabase';
+import { isSupabaseMode, requireMember, setupGuard } from '@/lib/supabase';
 
 // Shop name/phone/address/NTN/RTM shown on the invoice.
 export async function PUT(request) {
+  const setup = setupGuard();
+  if (setup) return NextResponse.json(setup.body, { status: setup.status });
   const body = await request.json().catch(() => ({}));
   const shop = {
     name: String(body.name || '').trim() || 'Al Madina',

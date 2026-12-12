@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { readDb, writeDb } from '@/lib/store';
-import { isSupabaseMode, requireMember } from '@/lib/supabase';
+import { isSupabaseMode, requireMember, setupGuard } from '@/lib/supabase';
 
 function cleanProduct(body, existing = {}) {
   const name = String(body.name || '').trim();
@@ -35,6 +35,8 @@ function mapProduct(row) {
 }
 
 export async function GET() {
+  const setup = setupGuard();
+  if (setup) return NextResponse.json(setup.body, { status: setup.status });
   if (isSupabaseMode()) {
     const { supabase, error } = await requireMember();
     if (error) return NextResponse.json(error.body, { status: error.status });
@@ -58,6 +60,8 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const setup = setupGuard();
+  if (setup) return NextResponse.json(setup.body, { status: setup.status });
   const body = await request.json().catch(() => ({}));
   const { product, error } = cleanProduct(body);
   if (error) return NextResponse.json({ error }, { status: 400 });
@@ -107,6 +111,8 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+  const setup = setupGuard();
+  if (setup) return NextResponse.json(setup.body, { status: setup.status });
   const body = await request.json().catch(() => ({}));
   const { product, error } = cleanProduct(body);
   if (error) return NextResponse.json({ error }, { status: 400 });
@@ -139,6 +145,8 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const setup = setupGuard();
+  if (setup) return NextResponse.json(setup.body, { status: setup.status });
   const { searchParams } = new URL(request.url);
   const id = Number(searchParams.get('id'));
   if (isSupabaseMode()) {

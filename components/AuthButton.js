@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { isSupabaseMode, supabaseBrowser } from "@/lib/supabase-client";
+import { isSupabaseMode, isSetupIncomplete, supabaseBrowser } from "@/lib/supabase-client";
 
 export default function AuthButton() {
   const router = useRouter();
@@ -21,7 +21,11 @@ export default function AuthButton() {
   }, []);
 
   if (!isSupabaseMode()) {
-    return <span className="demo-chip">Demo mode</span>;
+    return (
+      <span className="demo-chip">
+        {isSetupIncomplete() ? "Setup incomplete" : "Demo mode"}
+      </span>
+    );
   }
   if (!email) return null;
 

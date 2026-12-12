@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { readDb, writeDb } from '@/lib/store';
-import { isSupabaseMode, requireMember } from '@/lib/supabase';
+import { isSupabaseMode, requireMember, setupGuard } from '@/lib/supabase';
 
 function mapBill(row, items) {
   return {
@@ -63,6 +63,8 @@ function rpcMissing(err) {
 }
 
 export async function GET() {
+  const setup = setupGuard();
+  if (setup) return NextResponse.json(setup.body, { status: setup.status });
   if (isSupabaseMode()) {
     const { supabase, error } = await requireMember();
     if (error) return NextResponse.json(error.body, { status: error.status });
@@ -173,6 +175,8 @@ function cleanClientKey(body) {
 // same client_key returns the bill that was already created, so a
 // triple-click or a retried request can never create duplicate bills.
 export async function POST(request) {
+  const setup = setupGuard();
+  if (setup) return NextResponse.json(setup.body, { status: setup.status });
   const body = await request.json().catch(() => ({}));
   const items = Array.isArray(body.items) ? body.items : [];
   if (items.length === 0) {
@@ -267,6 +271,8 @@ export async function POST(request) {
 // Edit a bill: old stock is restored, new lines are validated and
 // re-posted, and GST/totals are recomputed. The bill keeps its number.
 export async function PUT(request) {
+  const setup = setupGuard();
+  if (setup) return NextResponse.json(setup.body, { status: setup.status });
   const body = await request.json().catch(() => ({}));
   const id = Number(body.id);
   const items = Array.isArray(body.items) ? body.items : [];
@@ -341,6 +347,8 @@ export async function PUT(request) {
 
 // Delete a bill and put its stock back.
 export async function DELETE(request) {
+  const setup = setupGuard();
+  if (setup) return NextResponse.json(setup.body, { status: setup.status });
   const { searchParams } = new URL(request.url);
   const id = Number(searchParams.get('id'));
   if (isSupabaseMode()) {
