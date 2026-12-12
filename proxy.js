@@ -1,20 +1,23 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
+import {
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  isDemoMode,
+  isSetupIncomplete,
+} from "./lib/supabase-config";
 
 // Refreshes the Supabase session on every request and guards the app:
-// in Supabase mode, signed-out visitors are sent to /login.
-// Demo mode (no Supabase env, no login) is allowed ONLY in local
-// development or with NEXT_PUBLIC_DEMO_MODE=1. A production deploy
-// without Supabase env never opens without authentication: every page
-// goes to /setup and every API returns 503 until the env is set.
+// signed-out visitors are sent to /login. Config resolves through
+// lib/supabase-config (env vars override the built-in fallback), so a
+// production deploy runs with authentication even without env vars.
+// Demo mode (no login) is explicit opt-in only: NEXT_PUBLIC_DEMO_MODE=1.
+// The /setup lock remains only if both env and fallback are absent.
 export default async function proxy(request) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) {
-    const demoAllowed =
-      process.env.NODE_ENV !== "production" ||
-      process.env.NEXT_PUBLIC_DEMO_MODE === "1";
-    if (demoAllowed) return NextResponse.next();
+  const url = SUPABASE_URL;
+  const anonKey = SUPABASE_KEY;
+  if (isDemoMode()) return NextResponse.next();
+  if (isSetupIncomplete() || !url || !anonKey) {
     const path = request.nextUrl.pathname;
     if (path.startsWith("/api/")) {
       return NextResponse.json(
