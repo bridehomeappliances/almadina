@@ -297,3 +297,6 @@ input:focus, select:focus { outline: 2px solid var(--brand-red); outline-offset:
   .invoice .inv-foot { margin-top: 16px; height: 26px; }
   @page { size: A4; margin: 9mm; }
 }
+
+.invoice .inv-reg-name { text-align: center; font-size: 30px; font-weight: 800; letter-spacing: .5px; padding: 10px 0 4px; }
+@media print { .invoice .inv-reg-name { font-size: 26px; } }
