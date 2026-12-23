@@ -26,6 +26,10 @@ function Invoice({ bill, shop }) {
   const fillerCount = Math.max(0, 5 - bill.items.length);
   return (
     <div className="invoice">
+      <div className="inv-logo">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.png" alt={`${shop.name} logo`} />
+      </div>
       <div className="inv-reg-name">{INVOICE_NAME}</div>
       <div className="inv-rtm">R.T.M. No: {shop.rtm || "232659-60"}</div>
 
